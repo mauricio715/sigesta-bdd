@@ -23,6 +23,7 @@ public class PanelControlPage extends BasePage {
     }
 
     public boolean estaEnLaRaiz() {
-        return esperar().until(ExpectedConditions.urlMatches("^http://localhost:5173/?$"));
+        String raiz = java.util.regex.Pattern.quote(urlBase());
+        return esperar().until(ExpectedConditions.urlMatches("^" + raiz + "/?$"));
     }
 }

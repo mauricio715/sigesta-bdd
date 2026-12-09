@@ -148,6 +148,43 @@
                     </execution>
                 </executions>
             </plugin>
+            <!--
+              Copia los CSS/JS/graficos del reporte de Serenity. Si la ruta del repositorio de Maven
+              tiene espacios (p. ej. C:\Users\GEEK STORE\.m2), "aggregate" no los copia y el index.html
+              se ve sin estilos. Se ejecuta despues de aggregate (misma fase, declarado a continuacion).
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>serenity-report-resources</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>unpack</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>net.serenity-bdd</groupId>
+                                    <artifactId>serenity-report-resources</artifactId>
+                                    <version>${serenity.version}</version>
+                                    <includes>report-resources/**</includes>
+                                    <outputDirectory>${project.build.directory}/site/serenity</outputDirectory>
+                                    <fileMappers>
+                                        <org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                            <pattern>^report-resources/</pattern>
+                                            <replacement>./</replacement>
+                                        </org.codehaus.plexus.components.io.filemappers.RegExpFileMapper>
+                                    </fileMappers>
+                                </artifactItem>
+                            </artifactItems>
+                            <overWriteReleases>true</overWriteReleases>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>
