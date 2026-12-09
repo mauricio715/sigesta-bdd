@@ -34,8 +34,19 @@ pipeline {
                 powershell '''
                     $ErrorActionPreference = 'Stop'
                     function Probar-Puerto([int]$puerto) {
+                        # Un TcpClient por defecto solo usa IPv4; se crea con la familia de cada dirección para llegar a ::1 (Vite)
                         foreach ($h in @('127.0.0.1', '::1')) {
-                            try { $c = New-Object Net.Sockets.TcpClient; $c.Connect($h, $puerto); $c.Close(); return $true } catch { }
+                            $ip = [Net.IPAddress]::Parse($h)
+                            $c = New-Object Net.Sockets.TcpClient($ip.AddressFamily)
+                            try { $c.Connect($ip, $puerto); return $true } catch { } finally { $c.Close() }
+                        }
+                        return $false
+                    }
+                    function Probar-Http([string]$url) {
+                        # El servidor PHP atiende una petición a la vez: se reintenta hasta 3 veces con 30 s de espera cada una
+                        for ($i = 1; $i -le 3; $i++) {
+                            try { Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30 | Out-Null; return $true }
+                            catch { Write-Output ("  intento {0}/3 sin respuesta de {1}: {2}" -f $i, $url, $_.Exception.Message) }
                         }
                         return $false
                     }
@@ -49,7 +60,7 @@ pipeline {
                     foreach ($s in $servicios) {
                         $ok = Probar-Puerto $s.Puerto
                         if ($ok -and $s.Url) {
-                            try { Invoke-WebRequest -Uri $s.Url -UseBasicParsing -TimeoutSec 10 | Out-Null } catch { $ok = $false }
+                            $ok = Probar-Http $s.Url
                         }
                         if ($ok) { Write-Output ("OK     :{0}  {1}" -f $s.Puerto, $s.Nombre) }
                         else     { Write-Output ("NO RESPONDE :{0}  {1}" -f $s.Puerto, $s.Nombre); $caidos += ":$($s.Puerto) $($s.Nombre)" }
